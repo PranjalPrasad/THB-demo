@@ -3,36 +3,36 @@
 // AUTO SCROLL + BUTTONS WORKING + ALL BANNERS WORKING
 // ========================================
 (async function loadDynamicBanners() {
-    const API = "http://localhost:8082/api/banners/get-by-page-name/home";
-    const IMAGE_BASE = "http://localhost:8082";
+    // Removed API calls - using static dummy data
+    const data = {
+        bannerFileSlides: [
+            "slides/1", // Dummy path
+            "slides/2",
+            "slides/3",
+            "slides/4",
+            "slides/5",
+            "slides/6"
+        ],
+        bannerFileTwo: "filetwo",
+        bannerFileThree: "filethree",
+        bannerFileFour: "filefour"
+    };
     
-    
-    const getImageUrl = (path) => {
-        if (!path) return null;
-        const match = path.match(/^\/api\/banners\/(\d+)\/(slides\/\d+|filetwo|filethree|filefour)$/);
-        if (!match) return null;
-        const [_, id, type] = match;
+    const fallbackMedia = [
+        "https://i.pinimg.com/originals/e3/8b/65/e38b65897bc08b931b873c26a8b49738.gif",
+        "https://v1.pinimg.com/videos/mc/720p/11/89/87/118987931a0f57dd984c2926091d32cc.mp4",
+        "https://v1.pinimg.com/videos/mc/720p/e4/4e/0b/e44e0b6567237c5c8fc0cdcb7e343896.mp4",
+        "https://v1.pinimg.com/videos/mc/720p/4a/e2/0a/4ae20a4041f75ccaf21643adc75c8278.mp4",
+        "https://i.pinimg.com/originals/8b/b7/38/8bb73899cd626a2ab1ac9c0a2ead2599.gif",
+        "https://v1.pinimg.com/videos/mc/720p/e6/2e/f7/e62ef72f55017d273496ff05f48aaca9.mp4"
+    ];
 
-        if (type === "filetwo") return `${IMAGE_BASE}/api/banners/get-Banner-File-Two-Image/${id}/filetwo`;
-        if (type === "filethree") return `${IMAGE_BASE}/api/banners/get-Banner-File-Three-Image/${id}/filethree`;
-        if (type === "filefour") return `${IMAGE_BASE}/api/banners/get-Banner-File-Four-Image/${id}/filefour`;
-        return `${IMAGE_BASE}/api/banners/get-Banner-Slide-Image/${id}/${type}`;
+    const getImageUrl = (path) => {
+        // Dummy static URLs based on fallback
+        return fallbackMedia[Math.floor(Math.random() * fallbackMedia.length)] || null;
     };
 
     try {
-        const res = await fetch(API + "?t=" + Date.now(), { cache: "no-store" });
-        if (!res.ok) throw new Error("API failed");
-        const data = await res.json();
-
-        const fallbackMedia = [
-            "https://i.pinimg.com/originals/e3/8b/65/e38b65897bc08b931b873c26a8b49738.gif",
-            "https://v1.pinimg.com/videos/mc/720p/11/89/87/118987931a0f57dd984c2926091d32cc.mp4",
-            "https://v1.pinimg.com/videos/mc/720p/e4/4e/0b/e44e0b6567237c5c8fc0cdcb7e343896.mp4",
-            "https://v1.pinimg.com/videos/mc/720p/4a/e2/0a/4ae20a4041f75ccaf21643adc75c8278.mp4",
-            "https://i.pinimg.com/originals/8b/b7/38/8bb73899cd626a2ab1ac9c0a2ead2599.gif",
-            "https://v1.pinimg.com/videos/mc/720p/e6/2e/f7/e62ef72f55017d273496ff05f48aaca9.mp4"
-        ];
-
         // TOP CAROUSEL WITH AUTO SCROLL + BUTTONS
         const scrollContainer = document.getElementById('scrollContainer');
         const scrollLeftBtn = document.getElementById('prevBtn');
@@ -52,8 +52,8 @@
                 <div class="relative overflow-hidden shadow-lg group min-w-[90%] sm:min-w-[85%] md:min-w-[440px] h-[180px] sm:h-[220px] md:h-[270px] snap-start flex-shrink-0 rounded-xl">
                     ${media}
                     <div class="absolute inset-0 flex flex-col justify-center text-left text-white px-4 sm:px-6 md:px-8">
-                        <h2 class="text-xl sm:text-2xl md:text-3xl font-extrabold mb-1 sm:mb-2"></h2>
-                        <p class="text-xs sm:text-base md:text-lg mb-2 sm:mb-3 md:mb-4 max-w-[85%]"></p>
+                        <h2 class="text-xl sm:text-2xl md:text-3xl font-extrabold mb-1 sm:mb-2">Freshly Baked Happiness</h2>
+                        <p class="text-xs sm:text-base md:text-lg mb-2 sm:mb-3 md:mb-4 max-w-[85%]">Made with love in Pune • Pure Vegetarian</p>
                         <button onclick="window.location.href='/CAKES/allcakes.html'" class="bg-yellow-400 mt-10 hover:bg-yellow-500 text-black font-bold px-3 py-1.5 sm:px-4 sm:py-2 md:px-5 md:py-2 rounded-full text-xs sm:text-sm md:text-base shadow-md w-fit">ORDER NOW</button>
                     </div>
                 </div>`;
@@ -98,9 +98,10 @@
             if (url) {
                 mainBanner.innerHTML = `
                     <img src="${url}" alt="Main Banner" class="w-full h-full object-cover object-center" onerror="this.src='/CAKES/IMG/B4.jpg'">
-                    <div class="absolute inset-0 "></div>
+                    <div class="absolute inset-0 bg-black/40"></div>
                     <div class="absolute inset-0 flex items-center justify-center text-center px-4">
                         <h1 class="text-base sm:text-xl md:text-2xl lg:text-4xl font-bold text-white drop-shadow-lg">
+                            Premium Cakes for Every Celebration
                         </h1>
                     </div>
                 `;
@@ -114,9 +115,10 @@
             if (url) {
                 bottomBanner.innerHTML = `
                     <img src="${url}" alt="Bottom Banner" class="w-full h-full object-cover object-center" onerror="this.src='/CAKES/IMG/B4.jpg'">
-                    <div class="absolute inset-0 "></div>
+                    <div class="absolute inset-0 bg-black/40"></div>
                     <div class="absolute inset-0 flex items-center justify-center text-center px-4">
                         <h1 class="text-base sm:text-xl md:text-2xl lg:text-4xl font-bold text-white drop-shadow-lg">
+                            Custom Cakes • Made Just for You
                         </h1>
                     </div>
                 `;
@@ -130,9 +132,10 @@
             if (url) {
                 extraBanner.innerHTML = `
                     <img src="${url}" alt="Extra Banner" class="w-full h-full object-cover object-center" onerror="this.src='/CAKES/IMG/B4.jpg'">
-                    <div class="absolute inset-0 "></div>
+                    <div class="absolute inset-0 bg-black/40"></div>
                     <div class="absolute inset-0 flex items-center justify-center text-center px-4">
                         <h1 class="text-base sm:text-xl md:text-2xl lg:text-4xl font-bold text-white drop-shadow-lg">
+                            Fresh Snacks & Savouries Daily
                         </h1>
                     </div>
                 `;
@@ -178,6 +181,7 @@
             <div class="absolute inset-0 bg-black/30"></div>
             <div class="absolute inset-0 flex items-center justify-center text-center px-4">
                 <h1 class="text-base sm:text-xl md:text-2xl lg:text-4xl font-bold text-white drop-shadow-lg">
+                    Premium Cakes for Every Celebration
                 </h1>
             </div>
         `;
@@ -191,6 +195,7 @@
             <div class="absolute inset-0 bg-black/30"></div>
             <div class="absolute inset-0 flex items-center justify-center text-center px-4">
                 <h1 class="text-base sm:text-xl md:text-2xl lg:text-4xl font-bold text-white drop-shadow-lg">
+                    Custom Cakes • Made Just for You
                 </h1>
             </div>
         `;
@@ -392,69 +397,71 @@
     async function loadGlobalSearchData() {
         if (globalSearchProducts.length > 0) return;
 
-        const API_BASE = "http://localhost:8082";
-        const IMG_BASE = "http://localhost:8082";
+        // Removed API calls - using static dummy data
+        // Static dummy cakes
+        globalSearchProducts = [
+            {
+                id: "dummy-cake-1",
+                name: "Chocolate Cake",
+                subCategory: "Chocolate",
+                price: 500,
+                image: "/CAKES/IMG/chocolate-cake.jpg",
+                detailUrl: "/CAKES/product-details.html?id=dummy-cake-1"
+            },
+            {
+                id: "dummy-cake-2",
+                name: "Vanilla Cake",
+                subCategory: "Vanilla",
+                price: 450,
+                image: "/CAKES/IMG/vanilla-cake.jpg",
+                detailUrl: "/CAKES/product-details.html?id=dummy-cake-2"
+            },
+            // Add more dummy cakes as needed
+        ];
 
-        try {
-            // 1. Regular Cakes
-            let page = 0;
-            let hasMore = true;
-            while (hasMore) {
-                const res = await fetch(`${API_BASE}/api/v1/products/category/Cakes?page=${page}&size=50`);
-                if (!res.ok) break;
-                const json = await res.json();
-                if (!json.data?.content || json.data.content.length === 0) break;
-
-                json.data.content.forEach(p => {
-                    globalSearchProducts.push({
-                        id: p.productId,
-                        name: p.productName,
-                        subCategory: p.productSubCategory || 'Cake',
-                        price: p.productNewPrice,
-                        image: p.productImageUrl ? `${IMG_BASE}${p.productImageUrl}` : null,
-                        detailUrl: `/CAKES/product-details.html?id=${p.productId}`
-                    });
-                });
-                hasMore = !json.data.last;
-                page++;
+        // Static dummy custom cakes
+        globalSearchProducts.push(
+            {
+                id: "custom-dummy-1",
+                name: "Birthday Custom Cake",
+                subCategory: "Custom",
+                price: 600,
+                image: "/CUSTOM/IMG/birthday-custom.jpg",
+                detailUrl: "/CUSTOM/custom-details.html?id=custom-dummy-1"
+            },
+            {
+                id: "custom-dummy-2",
+                name: "Anniversary Custom Cake",
+                subCategory: "Custom",
+                price: 700,
+                image: "/CUSTOM/IMG/anniversary-custom.jpg",
+                detailUrl: "/CUSTOM/custom-details.html?id=custom-dummy-2"
             }
+            // Add more dummy custom cakes
+        );
 
-            // 2. Custom / Designer Cakes
-            const customRes = await fetch(`${API_BASE}/api/customize-cakes`);
-            if (customRes.ok) {
-                const customData = await customRes.json();
-                customData.data?.forEach(c => {
-                    globalSearchProducts.push({
-                        id: `custom-${c.id}`,
-                        name: c.title,
-                        subCategory: c.category || 'Custom Cake',
-                        price: c.newPrices?.[0] || 0,
-                        image: `${IMG_BASE}${c.imageUrl}`,
-                        detailUrl: `/CUSTOM/custom-details.html?id=${c.id}`
-                    });
-                });
+        // Static dummy snacks
+        globalSearchProducts.push(
+            {
+                id: "snack-dummy-1",
+                name: "Paneer Patties",
+                subCategory: "Snack",
+                price: 99,
+                image: "/SIDEBY/IMG/paneer-patties.jpg",
+                detailUrl: "/SIDEBY/snack-details.html?id=snack-dummy-1"
+            },
+            {
+                id: "snack-dummy-2",
+                name: "Nutella Bomboloni",
+                subCategory: "Snack",
+                price: 150,
+                image: "/SIDEBY/IMG/nutella-bomboloni.jpg",
+                detailUrl: "/SIDEBY/snack-details.html?id=snack-dummy-2"
             }
+            // Add more dummy snacks
+        );
 
-            // 3. Snacks / Crave Corner
-            const snacksRes = await fetch(`${API_BASE}/api/v1/snacks/get-all-snacks`);
-            if (snacksRes.ok) {
-                const snacksJson = await snacksRes.json();
-                snacksJson.content?.forEach(s => {
-                    globalSearchProducts.push({
-                        id: `snack-${s.snackId}`,
-                        name: s.productName,
-                        subCategory: s.productSubcategory || s.productCategory || 'Snack',
-                        price: s.productNewPrice,
-                        image: s.productImageUrl ? `${IMG_BASE}${s.productImageUrl}` : null,
-                        detailUrl: `/SIDEBY/snack-details.html?id=${s.snackId}`
-                    });
-                });
-            }
-
-            console.log(`Global search loaded: ${globalSearchProducts.length} products (Cakes + Custom + Snacks)`);
-        } catch (err) {
-            console.error("Failed to load global search data", err);
-        }
+        console.log(`Global search loaded: ${globalSearchProducts.length} products (Cakes + Custom + Snacks)`);
     }
 
     // HIGHLIGHT MATCHED TEXT (NICE UX)
@@ -491,8 +498,3 @@
     window.scrollToCard = window.scrollToCard || (() => {});
     window.createInstagramCards = window.createInstagramCards || (() => {});
 })();
-    
-    
-    
-    
-    

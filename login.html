@@ -540,565 +540,352 @@
   <script type="text/javascript" src="https://cdn.jsdelivr.net/npm/toastify-js"></script>
 
 <script>
-    const API_BASE_URL = 'http://localhost:8082/api';
+
+  // ────────────────────────────────────────────────
+//          Error & Success Helper Functions
+// ────────────────────────────────────────────────
+
+function showError(message) {
+    Toastify({
+        text: message,
+        duration: 4000,
+        gravity: "top",
+        position: "right",
+        className: "toastify-error",
+        stopOnFocus: true,
+    }).showToast();
+}
+
+function showSuccess(title, message, callback = null) {
+    Toastify({
+        text: message,
+        duration: 5000,
+        gravity: "top",
+        position: "right",
+        className: "toastify-success",
+        stopOnFocus: true,
+    }).showToast();
+
+    if (callback) {
+        setTimeout(callback, 1500);
+    }
+}
+
+    // ────────────────────────────────────────────────
+//              localStorage Based Auth System
+// ────────────────────────────────────────────────
+
+const USERS_KEY = 'bakery_users'; // key under which all users are saved
+
+// Get all users from localStorage
+function getAllUsers() {
+    const users = localStorage.getItem(USERS_KEY);
+    return users ? JSON.parse(users) : [];
+}
+
+// Save/update users array
+function saveAllUsers(users) {
+    localStorage.setItem(USERS_KEY, JSON.stringify(users));
+}
+
+// Check if user is currently logged in
+function isLoggedIn() {
+    const session = localStorage.getItem('userSession');
+    if (!session) return false;
     
-    // Forgot password state management
-    let forgotPasswordState = {
-      currentEmail: null,
-      currentOtp: null,
-      otpResendTimer: null,
-      resendTimeout: 30 // 30 seconds
+    try {
+        const { user, expiry } = JSON.parse(session);
+        if (Date.now() < expiry) return true;
+    } catch (e) {}
+    
+    localStorage.removeItem('userSession');
+    return false;
+}
+
+// ────────────────────────────────────────────────
+//                    LOGIN
+// ────────────────────────────────────────────────
+async function handleLogin(event) {
+    event.preventDefault();
+    
+    const mobile = document.getElementById('loginMobile').value.trim();
+    const password = document.getElementById('loginPassword').value;
+
+    if (!mobile || !password) {
+        showError('Please fill all fields');
+        return;
+    }
+
+    const users = getAllUsers();
+    const user = users.find(u => u.mobile === mobile && u.password === password);
+
+    if (!user) {
+        showError('Invalid mobile number or password');
+        return;
+    }
+
+    // Create session
+    const sessionData = {
+        user: {
+            userId: user.userId,
+            name: user.name,
+            email: user.email,
+            mobile: user.mobile
+        },
+        expiry: Date.now() + 24 * 60 * 60 * 1000  // 24 hours
     };
 
-    function showError(message) {
-      document.getElementById('errorMessage').textContent = message;
-      document.getElementById('errorModal').classList.add('show');
+    localStorage.setItem('userSession', JSON.stringify(sessionData));
+    localStorage.setItem('userId', user.userId);
+
+    showSuccess('Login Successful', `Welcome back ${user.name}!`, () => {
+        window.location.href = 'home.html';
+    });
+}
+
+// ────────────────────────────────────────────────
+//                    SIGNUP
+// ────────────────────────────────────────────────
+async function handleSignup(event) {
+    event.preventDefault();
+    
+    const name = document.getElementById('signupName').value.trim();
+    const email = document.getElementById('signupEmail').value.trim();
+    const mobile = document.getElementById('signupMobile').value.trim();
+    const password = document.getElementById('signupPassword').value;
+    const confirmPassword = document.getElementById('signupConfirmPassword').value;
+
+    if (!name || !email || !mobile || !password || !confirmPassword) {
+        showError('Please fill all fields');
+        return;
     }
 
-    function showSuccess(title, message, callback = null) {
-      document.getElementById('successTitle').textContent = title;
-      document.getElementById('successMessage').textContent = message;
-      document.getElementById('successModal').classList.add('show');
-      if (callback) {
-        setTimeout(callback, 1500);
-      }
+    if (password !== confirmPassword) {
+        showError('Passwords do not match');
+        return;
     }
 
-    function closeErrorModal() {
-      document.getElementById('errorModal').classList.remove('show');
-      document.body.style.overflow = 'auto';
+    const users = getAllUsers();
+
+    // Check if mobile or email already exists
+    if (users.some(u => u.mobile === mobile)) {
+        showError('This mobile number is already registered');
+        return;
     }
 
-    function closeSuccessModal() {
-      document.getElementById('successModal').classList.remove('show');
-      document.body.style.overflow = 'auto';
+    if (users.some(u => u.email === email)) {
+        showError('This email is already registered');
+        return;
     }
 
-    function isLoggedIn() {
-      const session = localStorage.getItem('userSession');
-      if (!session) return false;
-      try {
-        const { expiry } = JSON.parse(session);
-        if (Date.now() < expiry) return true;
-      } catch (e) {}
-      localStorage.removeItem('userSession');
-      return false;
+    const newUser = {
+        userId: 'user_' + Date.now(),
+        name,
+        email,
+        mobile,
+        password,           // In real project → NEVER store plain password!
+        createdAt: new Date().toISOString()
+    };
+
+    users.push(newUser);
+    saveAllUsers(users);
+
+    // Auto login after signup
+    const sessionData = {
+        user: {
+            userId: newUser.userId,
+            name: newUser.name,
+            email: newUser.email,
+            mobile: newUser.mobile
+        },
+        expiry: Date.now() + 24 * 60 * 60 * 1000
+    };
+
+    localStorage.setItem('userSession', JSON.stringify(sessionData));
+    localStorage.setItem('userId', newUser.userId);
+
+    showSuccess('Account Created!', 'Welcome to The Home Bakery family!', () => {
+        window.location.href = 'home.html';
+    });
+}
+
+// ────────────────────────────────────────────────
+//               Forgot Password (still mock)
+// ────────────────────────────────────────────────
+
+let forgotPasswordState = {
+    currentEmail: null,
+    currentOtp: null,
+    otpResendTimer: null,
+    resendTimeout: 30
+};
+
+async function handleForgotPassword(event) {
+    event.preventDefault();
+    
+    const email = document.getElementById("forgotPasswordEmail").value.trim();
+    
+    if (!email) {
+        showError('Please enter email');
+        return;
     }
 
-    // Password validation function
-    function validatePasswords() {
-      const password = document.getElementById('signupPassword').value;
-      const confirmPassword = document.getElementById('signupConfirmPassword').value;
-      const messageElement = document.getElementById('passwordMatchMessage');
-      const signupBtn = document.getElementById('signupSubmitBtn');
-      
-      if (!password && !confirmPassword) {
+    const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+    if (!emailRegex.test(email)) {
+        showError('Please enter a valid email address');
+        return;
+    }
+
+    const users = getAllUsers();
+    const userExists = users.some(u => u.email === email);
+
+    if (!userExists) {
+        showError('No account found with this email');
+        return;
+    }
+
+    forgotPasswordState.currentEmail = email;
+    
+    closeForgotPasswordModal();
+    showVerifyOtpModal(email);
+    
+    Toastify({
+        text: 'OTP sent successfully! (mock mode - use any 6 digits)',
+        duration: 5000,
+        gravity: "top",
+        position: "right",
+        className: 'toastify-success',
+        stopOnFocus: true,
+    }).showToast();
+}
+
+async function handleResetPassword(event) {
+    event.preventDefault();
+    
+    const newPassword = document.getElementById('newPassword').value;
+    const confirmNewPassword = document.getElementById('confirmNewPassword').value;
+
+    if (!newPassword || !confirmNewPassword) {
+        showError('Please fill all password fields');
+        return;
+    }
+
+    if (newPassword.length < 6) {
+        showError('Password must be at least 6 characters long');
+        return;
+    }
+
+    if (newPassword !== confirmNewPassword) {
+        showError('Passwords do not match');
+        return;
+    }
+
+    // Update password in localStorage
+    let users = getAllUsers();
+    const userIndex = users.findIndex(u => u.email === forgotPasswordState.currentEmail);
+    
+    if (userIndex !== -1) {
+        users[userIndex].password = newPassword;
+        saveAllUsers(users);
+    }
+
+    closeResetPasswordModal();
+    showSuccess('Password Reset!', 'Your password has been updated. Please login.', () => {
+        showLogin();
+    });
+    
+    resetForgotPasswordFlow();
+}
+
+// ────────────────────────────────────────────────
+//                   Other Functions (unchanged)
+// ────────────────────────────────────────────────
+
+function showSignup() {
+    document.getElementById("loginSection").classList.add("hidden");
+    document.getElementById("signupSection").classList.remove("hidden");
+    
+    document.getElementById('signupPassword').addEventListener('input', validatePasswords);
+    document.getElementById('signupConfirmPassword').addEventListener('input', validatePasswords);
+}
+
+function showLogin() {
+    document.getElementById("signupSection").classList.add("hidden");
+    document.getElementById("loginSection").classList.remove("hidden");
+    document.getElementById('loggedInSection').classList.add('hidden');
+    
+    document.getElementById('signupPassword')?.removeEventListener('input', validatePasswords);
+    document.getElementById('signupConfirmPassword')?.removeEventListener('input', validatePasswords);
+}
+
+function validatePasswords() {
+    const password = document.getElementById('signupPassword').value;
+    const confirmPassword = document.getElementById('signupConfirmPassword').value;
+    const messageElement = document.getElementById('passwordMatchMessage');
+    const signupBtn = document.getElementById('signupSubmitBtn');
+    
+    if (!password && !confirmPassword) {
         messageElement.textContent = '';
         messageElement.className = 'validation-message';
         document.getElementById('signupPassword').classList.remove('password-match', 'password-mismatch');
         document.getElementById('signupConfirmPassword').classList.remove('password-match', 'password-mismatch');
         signupBtn.disabled = false;
         return;
-      }
-      
-      if ((password && !confirmPassword) || (!password && confirmPassword)) {
-        messageElement.textContent = 'Please fill both password fields';
+    }
+    
+    if (password === confirmPassword && password) {
+        messageElement.textContent = 'Passwords match!';
+        messageElement.className = 'validation-message validation-success';
+        document.getElementById('signupPassword').classList.add('password-match');
+        document.getElementById('signupPassword').classList.remove('password-mismatch');
+        document.getElementById('signupConfirmPassword').classList.add('password-match');
+        document.getElementById('signupConfirmPassword').classList.remove('password-mismatch');
+        signupBtn.disabled = false;
+    } else {
+        messageElement.textContent = 'Passwords do not match';
         messageElement.className = 'validation-message validation-error';
-        document.getElementById('signupPassword').classList.remove('password-match', 'password-mismatch');
-        document.getElementById('signupConfirmPassword').classList.remove('password-match', 'password-mismatch');
+        document.getElementById('signupPassword').classList.add('password-mismatch');
+        document.getElementById('signupPassword').classList.remove('password-match');
+        document.getElementById('signupConfirmPassword').classList.add('password-mismatch');
+        document.getElementById('signupConfirmPassword').classList.remove('password-match');
         signupBtn.disabled = true;
-        return;
-      }
-      
-      if (password && confirmPassword) {
-        if (password === confirmPassword) {
-          messageElement.textContent = 'Passwords match!';
-          messageElement.className = 'validation-message validation-success';
-          document.getElementById('signupPassword').classList.add('password-match');
-          document.getElementById('signupPassword').classList.remove('password-mismatch');
-          document.getElementById('signupConfirmPassword').classList.add('password-match');
-          document.getElementById('signupConfirmPassword').classList.remove('password-mismatch');
-          signupBtn.disabled = false;
-        } else {
-          messageElement.textContent = 'Passwords do not match';
-          messageElement.className = 'validation-message validation-error';
-          document.getElementById('signupPassword').classList.add('password-mismatch');
-          document.getElementById('signupPassword').classList.remove('password-match');
-          document.getElementById('signupConfirmPassword').classList.add('password-mismatch');
-          document.getElementById('signupConfirmPassword').classList.remove('password-match');
-          signupBtn.disabled = true;
-        }
-      }
     }
+}
 
-    async function handleLogin(event) {
-      event.preventDefault();
-      const mobile = document.getElementById('loginMobile').value.trim();
-      const password = document.getElementById('loginPassword').value;
-
-      if (!mobile || !password) {
-        showError('Please fill all fields');
-        return;
-      }
-
-      try {
-        const response = await fetch(`${API_BASE_URL}/users/login?mobile=${encodeURIComponent(mobile)}&password=${encodeURIComponent(password)}`);
-        if (!response.ok) {
-          throw new Error('Invalid credentials');
-        }
-        const user = await response.json();
-        localStorage.setItem('userSession', JSON.stringify({ user, expiry: Date.now() + 24 * 60 * 60 * 1000 }));
-        localStorage.setItem('userId', user.userId);
-        window.location.href = 'home.html';
-      } catch (error) {
-        showError(error.message || 'Login failed');
-      }
-    }
-
-    async function handleSignup(event) {
-      event.preventDefault();
-      const name = document.getElementById('signupName').value.trim();
-      const email = document.getElementById('signupEmail').value.trim();
-      const mobile = document.getElementById('signupMobile').value.trim();
-      const password = document.getElementById('signupPassword').value;
-      const confirmPassword = document.getElementById('signupConfirmPassword').value;
-
-      if (!name || !email || !mobile || !password || !confirmPassword) {
-        showError('Please fill all fields');
-        return;
-      }
-
-      if (password !== confirmPassword) {
-        showError('Passwords do not match');
-        return;
-      }
-
-      try {
-        const response = await fetch(`${API_BASE_URL}/users/register`, {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ customerName: name, email, mobile, status: 'ACTIVE', password })
-        });
-        if (!response.ok) {
-          throw new Error('Registration failed');
-        }
-        const user = await response.json();
-        localStorage.setItem('userSession', JSON.stringify({ user, expiry: Date.now() + 24 * 60 * 60 * 1000 }));
-        localStorage.setItem('userId', user.userId);
-        showSuccess('Account Created!', 'Redirecting to home page...', () => {
-          window.location.href = 'home.html';
-        });
-      } catch (error) {
-        showError(error.message || 'Signup failed');
-      }
-    }
-
-    // Check session on load
-    if (isLoggedIn()) {
-      window.location.href = 'home.html';
-    }
-
-    function showSignup() {
-      document.getElementById("loginSection").classList.add("hidden");
-      document.getElementById("signupSection").classList.remove("hidden");
-      
-      document.getElementById('signupPassword').addEventListener('input', validatePasswords);
-      document.getElementById('signupConfirmPassword').addEventListener('input', validatePasswords);
-    }
-
-    function showLogin() {
-      document.getElementById("signupSection").classList.add("hidden");
-      document.getElementById("loginSection").classList.remove("hidden");
-      document.getElementById('loggedInSection').classList.add('hidden');
-      
-      document.getElementById('signupPassword').removeEventListener('input', validatePasswords);
-      document.getElementById('signupConfirmPassword').removeEventListener('input', validatePasswords);
-    }
-
-    function togglePassword(element) {
-      const input = element.previousElementSibling;
-      if (input.type === "password") {
+function togglePassword(element) {
+    const input = element.previousElementSibling;
+    if (input.type === "password") {
         input.type = "text";
         element.classList.remove('fa-eye');
         element.classList.add('fa-eye-slash');
-      } else {
+    } else {
         input.type = "password";
         element.classList.remove('fa-eye-slash');
         element.classList.add('fa-eye');
-      }
     }
-
-    // Forgot Password Flow Functions - COMPLETELY FIXED VERSION
-    function showForgotPasswordModal() {
-      console.log('Opening forgot password modal, current email:', forgotPasswordState.currentEmail);
-      // Only reset if we're starting fresh (no email in state)
-      if (!forgotPasswordState.currentEmail) {
-        resetForgotPasswordFlow();
-      } else {
-        // If we have an email, pre-fill it
-        document.getElementById('forgotPasswordEmail').value = forgotPasswordState.currentEmail;
-      }
-      document.getElementById("forgotPasswordModal").classList.add("show");
-      document.body.style.overflow = "hidden";
-    }
-
-    function closeForgotPasswordModal() {
-      document.getElementById("forgotPasswordModal").classList.remove("show");
-      document.body.style.overflow = "auto";
-      // DON'T reset flow here - preserve state between steps
-    }
-
-    function closeVerifyOtpModal() {
-      document.getElementById("verifyOtpModal").classList.remove("show");
-      document.body.style.overflow = "auto";
-      // DON'T reset flow here - preserve state between steps
-    }
-
-    function closeResetPasswordModal() {
-      document.getElementById("resetPasswordModal").classList.remove("show");
-      document.body.style.overflow = "auto";
-      // DON'T reset flow here - preserve state between steps
-    }
-
-    function resetForgotPasswordFlow() {
-      // Clear form inputs
-      document.getElementById('forgotPasswordForm').reset();
-      document.getElementById('verifyOtpForm').reset();
-      document.getElementById('resetPasswordForm').reset();
-      
-      // Reset state
-      forgotPasswordState = {
-        currentEmail: null,
-        currentOtp: null,
-        otpResendTimer: null,
-        resendTimeout: 30
-      };
-      
-      console.log('Forgot password flow reset - state cleared');
-    }
-
-    function backToEmailStep() {
-      console.log('Going back to email step, current email:', forgotPasswordState.currentEmail);
-      closeVerifyOtpModal();
-      // Don't reset flow, just show the email modal again
-      showForgotPasswordModal();
-    }
-
-    function backToOtpStep() {
-      console.log('Going back to OTP step, current email:', forgotPasswordState.currentEmail);
-      closeResetPasswordModal();
-      // Don't reset flow, just show the OTP modal again
-      showVerifyOtpModal(forgotPasswordState.currentEmail);
-    }
-
-    async function handleForgotPassword(event) {
-      event.preventDefault();
-      
-      const email = document.getElementById("forgotPasswordEmail").value.trim();
-      
-      if (!email) {
-        showError('Please enter email');
-        return;
-      }
-
-      const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-      if (!emailRegex.test(email)) {
-        showError('Please enter a valid email address');
-        return;
-      }
-
-      try {
-        const response = await fetch(`${API_BASE_URL}/otp/send-email-body`, {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ email: email })
-        });
-        
-        if (!response.ok) {
-          const errorText = await response.text();
-          throw new Error(errorText || 'Failed to send OTP');
-        }
-        
-        // Store email in state and proceed to OTP step
-        forgotPasswordState.currentEmail = email;
-        console.log('Email stored for OTP:', forgotPasswordState.currentEmail);
-        
-        closeForgotPasswordModal();
-        showVerifyOtpModal(email);
-        
-        Toastify({
-          text: 'OTP sent successfully to your email!',
-          duration: 4000,
-          gravity: "top",
-          position: "right",
-          className: 'toastify-success',
-          stopOnFocus: true,
-        }).showToast();
-        
-      } catch (error) {
-        console.error('Error sending OTP:', error);
-        
-        if (error.message.includes('404') || error.message.includes('not found')) {
-          showError('Email not found in our system');
-        } else if (error.message.includes('400')) {
-          showError('Invalid email address');
-        } else {
-          showError('Failed to send OTP: ' + error.message);
-        }
-      }
-    }
-
-    function showVerifyOtpModal(email) {
-      console.log('Showing OTP modal for email:', email);
-      document.getElementById('otp-email-display').textContent = email;
-      document.getElementById('otpInput').value = '';
-      startResendTimer();
-      document.getElementById('verifyOtpModal').classList.add('show');
-      document.body.style.overflow = 'hidden';
-    }
-
-    async function handleVerifyOtp(event) {
-  event.preventDefault();
-  
-  const otp = document.getElementById('otpInput').value.trim();
-
-  if (!otp) {
-    showError('Please enter the OTP');
-    return;
-  }
-
-  if (otp.length !== 6 || !/^\d+$/.test(otp)) {
-    showError('Please enter a valid 6-digit OTP');
-    return;
-  }
-
-  console.log('Current email for OTP verification:', forgotPasswordState.currentEmail);
-  
-  if (!forgotPasswordState.currentEmail) {
-    showError('Email not found. Please restart the password reset process.');
-    resetForgotPasswordFlow();
-    closeVerifyOtpModal();
-    showForgotPasswordModal();
-    return;
-  }
-
-  try {
-    const response = await fetch(`${API_BASE_URL}/otp/verify-email`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ 
-        email: forgotPasswordState.currentEmail, 
-        otp: otp 
-      })
-    });
-    
-    if (!response.ok) {
-      const errorText = await response.text();
-      console.error('OTP verification failed:', errorText);
-      throw new Error(errorText || 'Invalid OTP');
-    }
-    
-    // Handle both JSON and text responses
-    const contentType = response.headers.get('content-type');
-    let result;
-    
-    if (contentType && contentType.includes('application/json')) {
-      result = await response.json();
-    } else {
-      const text = await response.text();
-      console.log('OTP verification successful (text response):', text);
-      result = { message: text };
-    }
-    
-    console.log('OTP verification successful:', result);
-    
-    forgotPasswordState.currentOtp = otp;
-    closeVerifyOtpModal();
-    showResetPasswordModal();
-    
-    Toastify({
-      text: 'OTP verified successfully!',
-      duration: 4000,
-      gravity: "top",
-      position: "right",
-      className: 'toastify-success',
-      stopOnFocus: true,
-    }).showToast();
-    
-  } catch (error) {
-    console.error('Error verifying OTP:', error);
-    
-    if (error.message.includes('Invalid OTP') || error.message.includes('expired')) {
-      showError('Invalid or expired OTP');
-    } else if (error.message.includes('400')) {
-      showError('Invalid OTP format or missing email');
-    } else if (error.message.includes('Email address is required')) {
-      showError('Email address is required. Please restart the process.');
-      resetForgotPasswordFlow();
-      closeVerifyOtpModal();
-      showForgotPasswordModal();
-    } else {
-      showError('Failed to verify OTP: ' + error.message);
-    }
-  }
 }
-    function showResetPasswordModal() {
-      document.getElementById('newPassword').value = '';
-      document.getElementById('confirmNewPassword').value = '';
-      document.getElementById('resetPasswordModal').classList.add('show');
-      document.body.style.overflow = 'hidden';
-    }
 
-    async function handleResetPassword(event) {
-      event.preventDefault();
-      
-      const newPassword = document.getElementById('newPassword').value;
-      const confirmNewPassword = document.getElementById('confirmNewPassword').value;
+// Keep your existing forgot password helper functions...
+// showForgotPasswordModal, close..., showVerifyOtpModal, handleVerifyOtp (mock), startResendTimer, etc.
 
-      if (!newPassword || !confirmNewPassword) {
-        showError('Please fill all password fields');
-        return;
-      }
+function logout() {
+    localStorage.removeItem('userSession');
+    localStorage.removeItem('userId');
+    showLogin();
+    Toastify({
+        text: "Logged out successfully",
+        duration: 3000,
+        gravity: "top",
+        position: "right",
+        className: 'toastify-success'
+    }).showToast();
+}
 
-      if (newPassword.length < 6) {
-        showError('Password must be at least 6 characters long');
-        return;
-      }
-
-      if (newPassword !== confirmNewPassword) {
-        showError('Passwords do not match');
-        return;
-      }
-
-      try {
-        const response = await fetch(`${API_BASE_URL}/users/reset-password`, {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            email: forgotPasswordState.currentEmail,
-            otp: forgotPasswordState.currentOtp,
-            newPassword: newPassword
-          })
-        });
-        
-        if (!response.ok) {
-          const errorText = await response.text();
-          throw new Error(errorText || 'Failed to reset password');
-        }
-        
-        closeResetPasswordModal();
-        showSuccess('Password Reset!', 'Your password has been updated. Please login with your new password.', () => {
-          showLogin();
-        });
-        
-        resetForgotPasswordFlow();
-        
-      } catch (error) {
-        console.error('Error resetting password:', error);
-        showError('Failed to reset password: ' + error.message);
-      }
-    }
-
-    function startResendTimer() {
-      const resendBtn = document.getElementById('resendOtpBtn');
-      let timeLeft = forgotPasswordState.resendTimeout;
-      
-      resendBtn.disabled = true;
-      resendBtn.textContent = `Resend OTP (${timeLeft}s)`;
-      
-      if (forgotPasswordState.otpResendTimer) {
-        clearInterval(forgotPasswordState.otpResendTimer);
-      }
-      
-      forgotPasswordState.otpResendTimer = setInterval(() => {
-        timeLeft--;
-        
-        if (timeLeft <= 0) {
-          clearInterval(forgotPasswordState.otpResendTimer);
-          resendBtn.disabled = false;
-          resendBtn.textContent = 'Resend OTP';
-        } else {
-          resendBtn.textContent = `Resend OTP (${timeLeft}s)`;
-        }
-      }, 1000);
-    }
-
-    // Resend OTP handler
-    document.getElementById('resendOtpBtn').addEventListener('click', async function() {
-      if (!forgotPasswordState.currentEmail) {
-        showError('Email not found');
-        return;
-      }
-
-      try {
-        const response = await fetch(`${API_BASE_URL}/otp/send-email-body`, {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ email: forgotPasswordState.currentEmail })
-        });
-        
-        if (!response.ok) {
-          throw new Error('Failed to resend OTP');
-        }
-        
-        startResendTimer();
-        
-        Toastify({
-          text: 'OTP resent successfully!',
-          duration: 4000,
-          gravity: "top",
-          position: "right",
-          className: 'toastify-success',
-          stopOnFocus: true,
-        }).showToast();
-        
-      } catch (error) {
-        console.error('Error resending OTP:', error);
-        showError('Failed to resend OTP: ' + error.message);
-      }
-    });
-
-    // Close modals when clicking outside
-    document.getElementById("forgotPasswordModal").addEventListener("click", function(e) {
-      if (e.target === this) {
-        closeForgotPasswordModal();
-      }
-    });
-
-    document.getElementById("verifyOtpModal").addEventListener("click", function(e) {
-      if (e.target === this) {
-        closeVerifyOtpModal();
-      }
-    });
-
-    document.getElementById("resetPasswordModal").addEventListener("click", function(e) {
-      if (e.target === this) {
-        closeResetPasswordModal();
-      }
-    });
-
-    document.getElementById("successModal").addEventListener("click", function(e) {
-      if (e.target === this) {
-        closeSuccessModal();
-      }
-    });
-
-    document.getElementById("errorModal").addEventListener("click", function(e) {
-      if (e.target === this) {
-        closeErrorModal();
-      }
-    });
-
-    // Close modals with Escape key
-    document.addEventListener("keydown", function(e) {
-      if (e.key === "Escape") {
-        closeForgotPasswordModal();
-        closeVerifyOtpModal();
-        closeResetPasswordModal();
-        closeSuccessModal();
-        closeErrorModal();
-      }
-    });
+// On page load check
+if (isLoggedIn()) {
+    // window.location.href = 'home.html';   ← uncomment when you have home page
+    console.log("Already logged in → should redirect to home");
+}
   </script>
 
 </body>

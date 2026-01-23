@@ -1,4 +1,4 @@
-/* ==================== custom.js – FINAL UPGRADED VERSION (2025) – FULL CODE ==================== */
+/* ==================== custom.js – OFFLINE DUMMY VERSION ==================== */
 document.addEventListener("DOMContentLoaded", function () {
     /* ------------------------------------------------------------------ */
     /* 1. NAVIGATION: MOBILE MENU, SEARCH, PROFILE DROPDOWN, LOGOUT MODAL */
@@ -60,27 +60,16 @@ document.addEventListener("DOMContentLoaded", function () {
 
     // Profile dropdown & logout
     function isLoggedIn() {
-        const session = localStorage.getItem('userSession');
-        if (!session) return false;
-        try {
-            const { expiry } = JSON.parse(session);
-            return Date.now() < expiry;
-        } catch {
-            localStorage.removeItem('userSession');
-            return false;
-        }
+        // For demo purposes - always return false since we removed backend
+        return false;
     }
 
     function populateDropdown() {
         const dropdowns = document.querySelectorAll('.dropdown-content');
-        const content = isLoggedIn()
-            ? `
-                <a href="/profile.html" class="block px-4 py-2 text-sm text-gray-700 hover:bg-gray-100">My Profile</a>
-                <a href="#" onclick="showLogoutModal(); return false;" class="block px-4 py-2 text-sm text-gray-700 hover:bg-gray-100">Logout</a>
-              `
-            : `
-                <a href="/login.html" class="block px-4 py-2 text-sm text-gray-700 hover:bg-gray-100">Login/Signup</a>
-              `;
+        // Always show login since we removed backend
+        const content = `
+            <a href="/login.html" class="block px-4 py-2 text-sm text-gray-700 hover:bg-gray-100">Login/Signup</a>
+        `;
         dropdowns.forEach(d => d.innerHTML = content);
     }
 
@@ -89,8 +78,7 @@ document.addEventListener("DOMContentLoaded", function () {
 
     if (modalCancel) modalCancel.addEventListener('click', hideLogoutModal);
     if (modalConfirm) modalConfirm.addEventListener('click', () => {
-        localStorage.removeItem('userSession');
-        populateDropdown();
+        // Just show toast since no backend
         hideLogoutModal();
         showToast('Logged out successfully', 'success');
     });
@@ -124,39 +112,161 @@ document.addEventListener("DOMContentLoaded", function () {
     }
 
     /* ------------------------------------------------------------------ */
-    /* 3. API & PRODUCT LOGIC */
+    /* 3. DUMMY PRODUCT DATA (REPLACED API) */
     /* ------------------------------------------------------------------ */
-    const API_BASE_URL = 'http://localhost:8082/api/customize-cakes';
     const WHATSAPP_NUMBER = '9537999898';
     let productData = [];
     let currentCategory = 'all';
 
-    class BakeryAPI {
-        static async getAllProducts() {
-            try {
-                const response = await fetch(`${API_BASE_URL}`);
-                const result = await response.json();
-                return result.success ? result.data : [];
-            } catch (error) {
-                console.error('Failed to fetch products:', error);
-                return [];
-            }
-        }
+   const DUMMY_PRODUCTS = [
+    {
+        id: 1,
+        title: "Custom Photo Print Cake",
+        category: "custom",
+        imageUrl: "https://www.marcbrown.in/admin/images/subcategory/7f1a99ecfa80c9c25a06df231296069a.jpg",
+        oldPrices: [1500, 2800, 5400, 8000, 10600],
+        newPrices: [1299, 2499, 4799, 7199, 9599],
+        weights: ['0.5 kg', '1 kg', '2 kg', '3 kg', '4 kg'],
+        discount: 14,
+        isActive: true
+    },
+    {
+        id: 2,
+        title: "Personalized Name Cake",
+        category: "custom",
+        imageUrl: "https://caketoppersindia.com/cdn/shop/files/WhatsAppImage2024-06-26at6.15.47PM.jpg?v=1719406734&width=1445",
+        oldPrices: [1300, 2500, 4900, 7300, 9700],
+        newPrices: [1099, 2199, 4299, 6399, 8499],
+        weights: ['0.5 kg', '1 kg', '2 kg', '3 kg', '4 kg'],
+        discount: 15,
+        isActive: true
+    },
+    {
+        id: 3,
+        title: "3D Character Cake",
+        category: "custom",
+        imageUrl: "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcSGMItXLmgdylCzLsWkvgVArv-iCMzRcBOFIQ&s",
+        oldPrices: [1800, 3500, 6900, 10300, 13700],
+        newPrices: [1599, 3099, 6099, 9099, 12099],
+        weights: ['0.5 kg', '1 kg', '2 kg', '3 kg', '4 kg'],
+        discount: 11,
+        isActive: true
+    },
+    {
+        id: 4,
+        title: "Number Shape Cake",
+        category: "custom",
+        imageUrl: "https://www.cakesworld.in/images/web/no_shape_2.jpg",
+        oldPrices: [1600, 3100, 6100, 9100, 12100],
+        newPrices: [1399, 2799, 5499, 8199, 10899],
+        weights: ['0.5 kg', '1 kg', '2 kg', '3 kg', '4 kg'],
+        discount: 13,
+        isActive: true
+    },
+    {
+        id: 5,
+        title: "Heart Shape Cake",
+        category: "custom",
+        imageUrl: "https://static-assets-prod.fnp.com/images/pr/m/v300/valentine-s-heart-red-velvet-cake-eggless-half-kg.jpg",
+        oldPrices: [1400, 2700, 5300, 7900, 10500],
+        newPrices: [1199, 2399, 4699, 6999, 9299],
+        weights: ['0.5 kg', '1 kg', '2 kg', '3 kg', '4 kg'],
+        discount: 14,
+        isActive: true
+    },
+    {
+        id: 6,
+        title: "Tiered Wedding Cake",
+        category: "custom",
+        imageUrl: "https://loveandcheesecake.com/cdn/shop/files/2tierweddingcake.jpg?v=1721113100&width=480",
+        oldPrices: [2200, 4300, 8500, 12700, 16900],
+        newPrices: [1999, 3899, 7699, 11499, 15299],
+        weights: ['0.5 kg', '1 kg', '2 kg', '3 kg', '4 kg'],
+        discount: 9,
+        isActive: true
+    },
+    {
+        id: 7,
+        title: "Theme Birthday Cake",
+        category: "custom",
+        imageUrl: "https://bentocakesnoida.in/cdn/shop/files/2024_12_31_17_02_IMG_5329.jpg?v=1736683211&width={width}",
+        oldPrices: [1700, 3300, 6500, 9700, 12900],
+        newPrices: [1499, 2999, 5899, 8799, 11699],
+        weights: ['0.5 kg', '1 kg', '2 kg', '3 kg', '4 kg'],
+        discount: 12,
+        isActive: true
+    },
+    {
+        id: 8,
+        title: "Flower Design Cake",
+        category: "custom",
+        imageUrl: "https://www.dpsainiflorist.com/wp-content/uploads/2020/12/6D21939E-0822-47FE-B423-D031D9B3EC1D.jpeg",
+        oldPrices: [1550, 3000, 5900, 8800, 11700],
+        newPrices: [1349, 2699, 5299, 7899, 10499],
+        weights: ['0.5 kg', '1 kg', '2 kg', '3 kg', '4 kg'],
+        discount: 13,
+        isActive: true
+    },
+    {
+        id: 9,
+        title: "Anniversary Message Cake",
+        category: "custom",
+        imageUrl: "https://i.pinimg.com/736x/71/d5/5c/71d55cab09ad5add3d496fe9b390bcc4.jpg",
+        oldPrices: [1450, 2800, 5500, 8200, 10900],
+        newPrices: [1249, 2499, 4899, 7299, 9699],
+        weights: ['0.5 kg', '1 kg', '2 kg', '3 kg', '4 kg'],
+        discount: 14,
+        isActive: true
+    },
+    {
+        id: 10,
+        title: "Buttercream Design Cake",
+        category: "custom",
+        imageUrl: "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcRqkPIP9idtYHSRf73wvWYKWoBNk2FIxHqamA&s",
+        oldPrices: [1900, 3700, 7300, 10900, 14500],
+        newPrices: [1699, 3399, 6699, 9999, 13299],
+        weights: ['0.5 kg', '1 kg', '2 kg', '3 kg', '4 kg'],
+        discount: 11,
+        isActive: true
+    },
+    {
+        id: 11,
+        title: "Fondant Art Cake",
+        category: "custom",
+        imageUrl: "https://cdn-efohi.nitrocdn.com/nzhjCTbLRQsVpZZpEWBzEjrDSwxMfKMK/assets/images/optimized/rev-45f6282/yummycake.in/wp-content/uploads/2025/04/art-lover-delight-cake.jpg",
+        oldPrices: [2100, 4100, 8100, 12100, 16100],
+        newPrices: [1899, 3799, 7499, 11199, 14899],
+        weights: ['0.5 kg', '1 kg', '2 kg', '3 kg', '4 kg'],
+        discount: 10,
+        isActive: true
+    },
+    {
+        id: 12,
+        title: "Baby Shower Cake",
+        category: "custom",
+        imageUrl: "https://yummycake.in/wp-content/uploads/2024/09/Baby-Cake.jpg",
+        oldPrices: [1750, 3400, 6700, 10000, 13300],
+        newPrices: [1549, 3099, 6099, 9099, 12099],
+        weights: ['0.5 kg', '1 kg', '2 kg', '3 kg', '4 kg'],
+        discount: 11,
+        isActive: true
     }
+];
 
-    function transformApiProduct(apiProduct) {
+    // Transform dummy product to match expected format
+    function transformDummyProduct(dummyProduct) {
         return {
-            id: apiProduct.id,
-            name: apiProduct.title,
-            price: apiProduct.newPrices && apiProduct.newPrices.length > 0 ? apiProduct.newPrices[0] : 0,
-            originalPrice: apiProduct.oldPrices && apiProduct.oldPrices.length > 0 ? apiProduct.oldPrices[0] : null,
-            category: apiProduct.category ? apiProduct.category.toLowerCase().replace(/\s+/g, '-') : 'custom',
-            image: apiProduct.imageUrl ? `http://localhost:8082${apiProduct.imageUrl}` : 'IMAGES/placeholder.jpg',
-            weights: apiProduct.weights || ['0.5 kg', '1 kg', '2 kg', '3 kg', '4 kg'],
-            oldPrices: apiProduct.oldPrices || [],
-            newPrices: apiProduct.newPrices || [],
-            discount: apiProduct.discount || 0,
-            isActive: apiProduct.isActive !== false
+            id: dummyProduct.id,
+            name: dummyProduct.title,
+            price: dummyProduct.newPrices && dummyProduct.newPrices.length > 0 ? dummyProduct.newPrices[0] : 0,
+            originalPrice: dummyProduct.oldPrices && dummyProduct.oldPrices.length > 0 ? dummyProduct.oldPrices[0] : null,
+            category: dummyProduct.category ? dummyProduct.category.toLowerCase().replace(/\s+/g, '-') : 'custom',
+            image: dummyProduct.imageUrl || 'IMAGES/placeholder.jpg',
+            weights: dummyProduct.weights || ['0.5 kg', '1 kg', '2 kg', '3 kg', '4 kg'],
+            oldPrices: dummyProduct.oldPrices || [],
+            newPrices: dummyProduct.newPrices || [],
+            discount: dummyProduct.discount || 0,
+            isActive: dummyProduct.isActive !== false
         };
     }
 
@@ -166,7 +276,7 @@ document.addEventListener("DOMContentLoaded", function () {
     }
 
     /* ------------------------------------------------------------------ */
-    /* 4. RENDER PRODUCTS – PEHLE DEFINE KIYA HAI (NO ERROR) */
+    /* 4. RENDER PRODUCTS */
     /* ------------------------------------------------------------------ */
     function renderProducts(products) {
         const grid = document.getElementById('product-grid');
@@ -287,100 +397,91 @@ document.addEventListener("DOMContentLoaded", function () {
     }
 
     /* ------------------------------------------------------------------ */
-    /* 5. BACKEND WISHLIST */
+    /* 5. SIMPLE WISHLIST (LOCALSTORAGE BASED - OFFLINE) */
     /* ------------------------------------------------------------------ */
-    async function toggleWishlist(btn, productId) {
-        event.stopPropagation();
-
-        if (!window.apiService?.getUserId()) {
-            showToast("Please login to add to wishlist", "warning");
-            setTimeout(() => window.location.href = '/login.html', 1500);
-            return;
-        }
-
-        const isActive = btn.classList.contains('active');
-
+    function getWishlist() {
         try {
-            if (isActive) {
-                const wishlistItemId = btn.dataset.wid;
-                if (wishlistItemId) {
-                    await window.apiService.removeFromWishlist(wishlistItemId, 'CUSTOMIZE_CAKE');
-                    btn.classList.remove('active');
-                    btn.querySelector('svg').innerHTML = '<path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4.318 6.318a4.5 4.5 0 000 6.364L12 20.364l7.682-7.682a4.5 4.5 0 00-6.364-6.364L12 7.636l-1.318-1.318a4.5 4.5 0 00-6.364 0z"></path>';
-                    btn.dataset.wid = '';
-                    showToast('Removed from wishlist', 'success');
-                }
-            } else {
-                // await window.apiService.addToWishlist(productId, 'CUSTOMIZE_CAKE');
-                await window.apiService.addToWishlist(productId, 'CUSTOMIZE_CAKE', 'customizeCakeId');
+            const wishlist = localStorage.getItem('wishlist');
+            return wishlist ? JSON.parse(wishlist) : [];
+        } catch {
+            return [];
+        }
+    }
+
+    function saveWishlist(wishlist) {
+        localStorage.setItem('wishlist', JSON.stringify(wishlist));
+        updateWishlistCount();
+    }
+
+    function updateWishlistCount() {
+        const countElements = document.querySelectorAll('.wishlist-count');
+        const wishlist = getWishlist();
+        const count = wishlist.length;
+        countElements.forEach(el => {
+            el.textContent = count;
+            el.style.display = count > 0 ? 'flex' : 'none';
+        });
+    }
+
+    function toggleWishlist(btn, productId) {
+        event.stopPropagation();
+        
+        // For demo, just toggle locally
+        const wishlist = getWishlist();
+        const isInWishlist = wishlist.some(item => item.id === productId);
+        
+        if (isInWishlist) {
+            // Remove from wishlist
+            const newWishlist = wishlist.filter(item => item.id !== productId);
+            saveWishlist(newWishlist);
+            btn.classList.remove('active');
+            btn.querySelector('svg').innerHTML = '<path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4.318 6.318a4.5 4.5 0 000 6.364L12 20.364l7.682-7.682a4.5 4.5 0 00-6.364-6.364L12 7.636l-1.318-1.318a4.5 4.5 0 00-6.364 0z"></path>';
+            showToast('Removed from wishlist', 'success');
+        } else {
+            // Add to wishlist
+            const product = productData.find(p => p.id === productId);
+            if (product) {
+                wishlist.push({
+                    id: productId,
+                    name: product.name,
+                    price: product.price,
+                    image: product.image,
+                    type: 'CUSTOMIZE_CAKE'
+                });
+                saveWishlist(wishlist);
                 btn.classList.add('active');
                 btn.querySelector('svg').innerHTML = '<path fill="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4.318 6.318a4.5 4.5 0 000 6.364L12 20.364l7.682-7.682a4.5 4.5 0 00-6.364-6.364L12 7.636l-1.318-1.318a4.5 4.5 0 00-6.364 0z"></path>';
                 showToast('Added to wishlist', 'success');
-
-                const list = await window.apiService.getWishlist();
-                const item = list.find(i => i.productId == productId);
-                if (item?.wishlistItemId) {
-                    btn.dataset.wid = item.wishlistItemId;
-                }
             }
-            await window.apiService.updateWishlistCount();
-        } catch (err) {
-            console.error('Wishlist error:', err);
-            showToast('Failed to update wishlist', 'error');
         }
     }
 
-   async function markWishlistedItems() {
-    if (!window.apiService?.getUserId()) return;
-
-    try {
-        const wishlist = await window.apiService.getWishlist();
-
+    function markWishlistedItems() {
+        const wishlist = getWishlist();
+        
         // Clear all hearts first
-        document.querySelectorAll('.wishlist-btn, .add-to-wishlist').forEach(btn => {
+        document.querySelectorAll('.wishlist-btn').forEach(btn => {
             btn.classList.remove('active');
-            const icon = btn.querySelector('i') || btn.querySelector('svg');
+            const icon = btn.querySelector('svg');
             if (icon) {
-                icon.classList.remove('fas', 'text-red-500');
-                icon.classList.add('far');
-                if (icon.tagName === 'svg') {
-                    icon.innerHTML = '<path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4.318 6.318a4.5 4.5 0 000 6.364L12 20.364l7.682-7.682a4.5 4.5 0 00-6.364-6.364L12 7.636l-1.318-1.318a4.5 4.5 0 00-6.364 0z"></path>';
-                }
+                icon.innerHTML = '<path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4.318 6.318a4.5 4.5 0 000 6.364L12 20.364l7.682-7.682a4.5 4.5 0 00-6.364-6.364L12 7.636l-1.318-1.318a4.5 4.5 0 00-6.364 0z"></path>';
             }
-            delete btn.dataset.wid;
         });
 
-        // Mark correct ones
+        // Mark wishlisted items
         wishlist.forEach(item => {
-            let selector = '';
-            if (item.itemType === 'CUSTOMIZE_CAKE' && item.customizeCakeId) {
-                selector = `.wishlist-btn[data-id="${item.customizeCakeId}"][data-type="CUSTOMIZE_CAKE"]`;
-            } else if (item.itemType === 'SNACK' && item.snackId) {
-                selector = `.add-to-wishlist[data-id="${item.snackId}"][data-type="SNACK"]`;
-            } else if (item.itemType === 'PRODUCT' && item.productId) {
-                selector = `.wishlist-btn[data-id="${item.productId}"][data-type="PRODUCT"]`;
-            }
-
-            const btn = document.querySelector(selector);
+            const btn = document.querySelector(`.wishlist-btn[data-id="${item.id}"]`);
             if (btn) {
                 btn.classList.add('active');
-                const icon = btn.querySelector('i') || btn.querySelector('svg');
+                const icon = btn.querySelector('svg');
                 if (icon) {
-                    icon.classList.remove('far');
-                    icon.classList.add('fas', 'text-red-500');
-                    if (icon.tagName === 'svg') {
-                        icon.innerHTML = '<path fill="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4.318 6.318a4.5 4.5 0 000 6.364L12 20.364l7.682-7.682a4.5 4.5 0 00-6.364-6.364L12 7.636l-1.318-1.318a4.5 4.5 0 00-6.364 0z"></path>';
-                    }
+                    icon.innerHTML = '<path fill="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4.318 6.318a4.5 4.5 0 000 6.364L12 20.364l7.682-7.682a4.5 4.5 0 00-6.364-6.364L12 7.636l-1.318-1.318a4.5 4.5 0 00-6.364 0z"></path>';
                 }
-                btn.dataset.wid = item.customizeCakeId;
             }
         });
 
-        await window.apiService.updateWishlistCount();
-    } catch (err) {
-        console.warn('Wishlist refresh failed', err);
+        updateWishlistCount();
     }
-}
 
     function handleProductClick(productId) {
         const product = productData.find(p => p.id === productId);
@@ -518,18 +619,17 @@ document.addEventListener("DOMContentLoaded", function () {
     /* ------------------------------------------------------------------ */
     /* 6. INITIALIZE EVERYTHING */
     /* ------------------------------------------------------------------ */
-    async function initializeProducts() {
+    function initializeProducts() {
         try {
-            console.log('Fetching products from API...');
-            const apiProducts = await BakeryAPI.getAllProducts();
-            productData = apiProducts
+            console.log('Loading dummy products...');
+            productData = DUMMY_PRODUCTS
                 .filter(product => product.isActive !== false)
-                .map(transformApiProduct);
-            console.log('Products loaded from API:', productData.length);
+                .map(transformDummyProduct);
+            console.log('Products loaded:', productData.length);
             updateProducts();
             markWishlistedItems();
         } catch (error) {
-            console.error('Failed to initialize products from API:', error);
+            console.error('Failed to initialize products:', error);
             productData = [];
             updateProducts();
             showToast('Failed to load products', 'error');
@@ -540,7 +640,6 @@ document.addEventListener("DOMContentLoaded", function () {
     initializeProducts();
 
     // Global exports
-    window.BakeryAPI = BakeryAPI;
     window.initializeProducts = initializeProducts;
     window.performSearch = performSearch;
     window.orderOnWhatsApp = orderOnWhatsApp;
